@@ -1,11 +1,11 @@
-"""Do the model's reasons match the true laundering pattern?
+# """Do the model's reasons match the true laundering pattern?
 
-For each alert we take the features that pushed its score up the most (TreeSHAP
-contributions) and ask whether any of them belongs to the warning-sign family that
-the scheme's typology should trigger. We compare that hit rate with two baselines:
-the same reasons matched against shuffled typologies (permutation), and reasons
-drawn at random from all features.
-"""
+# For each alert we take the features that pushed its score up the most (TreeSHAP
+# contributions) and ask whether any of them belongs to the warning-sign family that
+# the scheme's typology should trigger. We compare that hit rate with two baselines:
+# the same reasons matched against shuffled typologies (permutation), and reasons
+# drawn at random from all features.
+# """
 
 from __future__ import annotations
 
@@ -93,7 +93,7 @@ def random_reason_baseline(typologies: Sequence[str], features: Sequence[str], k
     return float(np.mean(probs))
 
 
-# ---------------------------------------------------------------- applied to the test-day alerts
+# ----------------- applied to the test-day alerts -----------------------------
 K_REASONS = 3
 
 

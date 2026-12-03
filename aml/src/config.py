@@ -1,4 +1,7 @@
-"""Paths and fixed settings shared by all the code. Every path is relative to the aml/ folder."""
+"""
+Paths and fixed settings shared by all the code. 
+Every path is relative to the aml/ folder.
+"""
 
 from __future__ import annotations
 
@@ -20,7 +23,7 @@ SCORES_TEST = DATA_PROCESSED / "scores_test.parquet"
 TEST_REASONS = DATA_PROCESSED / "test_reasons.parquet"  # top reasons behind each alert
 ACCOUNT_SCORES_TEST = DATA_PROCESSED / "account_scores_test.parquet"  # account-day risk scores
 
-# model: the trained model
+# the trained model
 MODEL_DIR = ROOT / "model"
 MODEL_FILE = MODEL_DIR / "final_model.joblib"
 

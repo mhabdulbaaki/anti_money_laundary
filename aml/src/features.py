@@ -47,17 +47,23 @@ def _window_kernel(ev_key, ev_ts, ev_amt, ev_cp, q_key, q_ts, window, n_cp):  # 
         if k != cur_key:
             for e in range(lo, hi):  # reset counters left over from the previous key
                 seen[ev_cp[e]] = 0
+
             while start < ne and ev_key[start] < k:
                 start += 1
+
             end = start
+
             while end < ne and ev_key[end] == k:
                 end += 1
+
             lo = start
             hi = start
             s = 0.0
             distinct = 0
             cur_key = k
         t = q_ts[j]
+
+
         while hi < end and ev_ts[hi] < t:
             c = ev_cp[hi]
             if seen[c] == 0:
@@ -65,6 +71,8 @@ def _window_kernel(ev_key, ev_ts, ev_amt, ev_cp, q_key, q_ts, window, n_cp):  # 
             seen[c] += 1
             s += ev_amt[hi]
             hi += 1
+
+
         while lo < hi and ev_ts[lo] < t - window:
             c = ev_cp[lo]
             seen[c] -= 1
@@ -74,7 +82,7 @@ def _window_kernel(ev_key, ev_ts, ev_amt, ev_cp, q_key, q_ts, window, n_cp):  # 
             lo += 1
         cnt[j] = hi - lo
         if hi == lo:
-            s = 0.0  # drop floating-point residue once the window is empty
+            s = 0.0 
         tot[j] = s if s > 0.0 else 0.0
         uniq[j] = distinct
     for e in range(lo, hi):
@@ -92,13 +100,17 @@ def rolling_account_features(
     """Return one row per input row (same order) with rolling sender/receiver features.
 
     ``tx`` needs ``ts`` (datetime), ``src`` and ``dst`` (non-negative integer account ids)
-    and ``amount_usd``. Columns are named ``{role}_{direction}_{stat}_{window}`` where
+    and ``amount_usd``. 
+    
+    Columns are named ``{role}_{direction}_{stat}_{window}`` where
     role is src/dst, direction is out/in and stat is cnt/usd/uniq.
     """
     windows = windows or DEFAULT_WINDOWS
     t = _minutes(tx["ts"])
+
     src = tx["src"].to_numpy().astype(np.int64)
     dst = tx["dst"].to_numpy().astype(np.int64)
+
     amt = tx["amount_usd"].to_numpy().astype(np.float64)
     n_cp = int(max(src.max(), dst.max())) + 1
 
@@ -107,11 +119,14 @@ def rolling_account_features(
     roles = {"src": src, "dst": dst}
 
     cols: dict[str, np.ndarray] = {}
+
     for direction, (key, cp) in streams.items():
         ev_order = np.lexsort((t, key))
         ev = (key[ev_order], t[ev_order], amt[ev_order], cp[ev_order])
+
         for role, q_key in roles.items():
             q_order = np.lexsort((t, q_key))
+
             for name, w in windows.items():
                 c, s, u = _window_kernel(*ev, q_key[q_order], t[q_order], np.int64(w), n_cp)
                 for stat, arr in (("cnt", c), ("usd", s), ("uniq", u)):
@@ -119,6 +134,47 @@ def rolling_account_features(
                     out[q_order] = arr
                     cols[f"{role}_{direction}_{stat}_{name}"] = out
     return pl.DataFrame(cols)
+
+# def rolling_account_features(
+#     tx: pl.DataFrame, windows: dict[str, int] | None = None
+# ) -> pl.DataFrame:
+#     """Return one row per input row (same order) with rolling sender/receiver features.
+
+#     ``tx`` needs ``ts`` (datetime), ``src`` and ``dst`` (non-negative integer account ids)
+#     and ``amount_usd``. 
+    
+#     Columns are named ``{role}_{direction}_{stat}_{window}`` where
+#     role is src/dst, direction is out/in and stat is cnt/usd/uniq.
+#     """
+#     windows = windows or DEFAULT_WINDOWS
+#     t = _minutes(tx["ts"])
+
+#     src = tx["src"].to_numpy().astype(np.int64)
+#     dst = tx["dst"].to_numpy().astype(np.int64)
+
+#     amt = tx["amount_usd"].to_numpy().astype(np.float64)
+#     n_cp = int(max(src.max(), dst.max())) + 1
+
+#     # Outgoing events are keyed by the payer (counterparty = payee); incoming by the payee.
+#     streams = {"out": (src, dst), "in": (dst, src)}
+#     roles = {"src": src, "dst": dst}
+
+#     cols: dict[str, np.ndarray] = {}
+
+#     for direction, (key, cp) in streams.items():
+#         ev_order = np.lexsort((t, key))
+#         ev = (key[ev_order], t[ev_order], amt[ev_order], cp[ev_order])
+
+#         for role, q_key in roles.items():
+#             q_order = np.lexsort((t, q_key))
+
+#             for name, w in windows.items():
+#                 c, s, u = _window_kernel(*ev, q_key[q_order], t[q_order], np.int64(w), n_cp)
+#                 for stat, arr in (("cnt", c), ("usd", s), ("uniq", u)):
+#                     out = np.empty_like(arr)
+#                     out[q_order] = arr
+#                     cols[f"{role}_{direction}_{stat}_{name}"] = out
+#     return pl.DataFrame(cols)
 
 
 def loop_features(tx: pl.DataFrame) -> pl.DataFrame:
@@ -153,15 +209,20 @@ def loop_features(tx: pl.DataFrame) -> pl.DataFrame:
     while i < n:
         j = i
         minute = t[order[i]]
+
         while j < n and t[order[j]] == minute:
             j += 1
         batch = order[i:j]
-        for r in batch:  # score the whole minute before learning from it
+
+
+        for r in batch: 
             a, b = int(src[r]), int(dst[r])
             if a in last_in:
                 since_in[r] = min(int(minute) - last_in[a], MINUTES_CAP)
             if a == b:
                 continue
+
+
             out_a = out_nbrs.get(a, empty)
             out_b = out_nbrs.get(b, empty)
             in_a = in_nbrs.get(a, empty)
@@ -172,6 +233,8 @@ def loop_features(tx: pl.DataFrame) -> pl.DataFrame:
             in_b = in_nbrs.get(b, empty)
             small, big = (out_a, in_b) if len(out_a) <= len(in_b) else (in_b, out_a)
             paths2[r] = sum(1 for c in small if c in big and c != a and c != b)
+
+
         for r in batch:
             a, b = int(src[r]), int(dst[r])
             if a == b:
@@ -180,6 +243,8 @@ def loop_features(tx: pl.DataFrame) -> pl.DataFrame:
             in_nbrs.setdefault(b, set()).add(a)
             last_in[b] = int(minute)
         i = j
+
+
     return pl.DataFrame(
         {
             "pair_seen_before": seen,
@@ -197,6 +262,22 @@ CATEGORICAL = ["fmt", "cur_paid", "cur_recv"]
 SHORTCUT_FEATURES = ["fmt", "cur_paid", "cur_recv", "cross_currency"]
 REPORTING_LIMIT_USD = 10_000.0
 
+
+# def static_features(tx: pl.DataFrame) -> pl.DataFrame:
+#     """Facts about the transfer itself (no history needed)."""
+#     return tx.select(
+#         pl.col("amount_usd").log1p().alias("log_amount_usd"),
+#         pl.col("ts").dt.hour().cast(pl.Int8).alias("hour"),
+#         (pl.col("src") == pl.col("dst")).cast(pl.Int8).alias("self_transfer"),
+#         (pl.col("from_bank") == pl.col("to_bank")).cast(pl.Int8).alias("same_bank"),
+#         (pl.col("cur_paid") != pl.col("cur_recv")).cast(pl.Int8).alias("cross_currency"),
+#         pl.col("amount_usd")
+#         .is_between(0.9 * REPORTING_LIMIT_USD, REPORTING_LIMIT_USD, closed="left")
+#         .cast(pl.Int8)
+#         .alias("just_below_limit"),
+#         ((pl.col("amount_usd") % 100).abs() < 0.005).cast(pl.Int8).alias("round_hundred"),
+#         *[pl.col(c) for c in CATEGORICAL],
+#     )
 
 def static_features(tx: pl.DataFrame) -> pl.DataFrame:
     """Facts about the transfer itself (no history needed)."""
@@ -226,6 +307,16 @@ def ratio_features(tx: pl.DataFrame, rolling: pl.DataFrame) -> pl.DataFrame:
     out["amount_vs_src_avg_out_7d"] = amt / (avg_out + 1.0)
     return pl.DataFrame(out).with_columns(pl.all().cast(pl.Float32))
 
+
+# def build_features(tx: pl.DataFrame, windows: dict[str, int] | None = None) -> pl.DataFrame:
+#     """All model inputs for each transfer (same row order as ``tx``)."""
+#     rolling = rolling_account_features(tx, windows)
+#     rolling = rolling.with_columns(
+#         pl.col("^.*_(cnt|uniq)_.*$").cast(pl.Int32), pl.col("^.*_usd_.*$").cast(pl.Float32)
+#     )
+#     return pl.concat(
+#         [static_features(tx), rolling, ratio_features(tx, rolling), loop_features(tx)], how="horizontal"
+#     )
 
 def build_features(tx: pl.DataFrame, windows: dict[str, int] | None = None) -> pl.DataFrame:
     """All model inputs for each transfer (same row order as ``tx``)."""
@@ -258,6 +349,8 @@ def _all_feature_names(windows: dict[str, int] = DEFAULT_WINDOWS) -> list[str]:
     ]
     ratios = ["src_in_out_ratio_24h", "src_in_out_ratio_7d", "amount_vs_src_in_24h", "amount_vs_src_avg_out_7d"]
     loops = ["pair_seen_before", "reciprocal_before", "cycle3_before", "paths2_before", "mins_since_src_in"]
+    
+    
     return static + rolling + ratios + loops
 
 

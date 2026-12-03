@@ -1,10 +1,10 @@
-"""Candidate models, their hyper-parameter grids and a time-ordered cross-validation runner.
+# """Candidate models, their hyper-parameter grids and a time-ordered cross-validation runner.
 
-Every candidate is a scikit-learn Pipeline (encoders + classifier), so encoders are fitted
-only on the training rows of each fold. The classifier is wrapped in ``HoldoutTuned``: it
-keeps the most recent ``holdout_frac`` of its training rows aside, uses them for early
-stopping (boosted trees) and to pick its own alert threshold, and never looks further ahead.
-"""
+# Every candidate is a scikit-learn Pipeline (encoders + classifier), so encoders are fitted
+# only on the training rows of each fold. The classifier is wrapped in ``HoldoutTuned``: it
+# keeps the most recent ``holdout_frac`` of its training rows aside, uses them for early
+# stopping (boosted trees) and to pick its own alert threshold, and never looks further ahead.
+# """
 
 from __future__ import annotations
 
@@ -26,7 +26,6 @@ from .features import CATEGORICAL
 from .metrics import best_f1_threshold, f1_at, pr_auc
 
 GRIDS: dict[str, dict[str, list[Any]]] = {
-    # scale_pos_weight = 1 (no re-weighting) is added as a reference point next to 500 and 1000.
     "xgboost": {"max_depth": [3, 6, 9], "learning_rate": [0.01, 0.1], "scale_pos_weight": [1, 500, 1000]},
     "lightgbm": {"num_leaves": [31, 63, 127], "learning_rate": [0.05, 0.1], "is_unbalance": [True, False]},
     "logreg": {"penalty": ["l1", "l2"], "C": [0.01, 0.1, 1.0, 10.0]},
@@ -66,6 +65,7 @@ class HoldoutTuned(ClassifierMixin, BaseEstimator):
             keep = (y_fit == 1) | (rng.random(len(y_fit)) < self.neg_frac)
             X_fit, y_fit = X_fit[keep], y_fit[keep]
         est = clone(self.estimator)
+       
         if isinstance(est, XGBClassifier):
             est.set_params(early_stopping_rounds=EARLY_STOP)
             est.fit(X_fit, y_fit, eval_set=[(X_hold, y_hold)], verbose=False)
@@ -94,18 +94,23 @@ class HoldoutTuned(ClassifierMixin, BaseEstimator):
 def make_preprocessor(kind: str, features: list[str]) -> ColumnTransformer:
     cats = [c for c in features if c in CATEGORICAL]
     nums = [c for c in features if c not in CATEGORICAL]
+    
+    
     if kind == "linear":
         num_pipe = Pipeline([("log", FunctionTransformer(_signed_log1p)), ("scale", StandardScaler())])
         cat_enc: Any = OneHotEncoder(handle_unknown="ignore", sparse_output=False)
     else:
         num_pipe = "passthrough"
         cat_enc = OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1, dtype=np.float32)
+    
+    
     return ColumnTransformer(
         [("num", num_pipe, nums), ("cat", cat_enc, cats)], verbose_feature_names_out=False
     )
 
 
 def make_model(name: str, params: dict[str, Any], features: list[str], seed: int = 42) -> Pipeline:
+    
     if name == "xgboost":
         clf: Any = XGBClassifier(
             n_estimators=MAX_TREES,
@@ -116,6 +121,8 @@ def make_model(name: str, params: dict[str, Any], features: list[str], seed: int
             **params,
         )
         kind = "tree"
+
+
     elif name == "lightgbm":
         # min_child_weight=1 (XGBoost's default) stops leaf values exploding on 1:1000 data;
         # LightGBM's default (1e-3) made the model saturate after one or two trees.
@@ -129,9 +136,9 @@ def make_model(name: str, params: dict[str, Any], features: list[str], seed: int
             **params,
         )
         kind = "tree"
+
+
     elif name == "logreg":
-        # liblinear's L1 solver did not finish within an hour on 2.3M rows, so L1 uses saga, and
-        # logistic regression sees every positive plus 10% of negatives (class weights rebalance).
         solver = "saga" if params.get("penalty") == "l1" else "liblinear"
         clf = LogisticRegression(
             solver=solver, class_weight="balanced", max_iter=300, tol=1e-3, random_state=seed, **params
@@ -153,7 +160,7 @@ def cross_validate(
     features: list[str],
     seed: int = 42,
 ) -> list[dict[str, float]]:
-    """Fit on each fold's past, score the fold's next block with the threshold the model chose itself."""
+
     rows = []
     for k, (tr, va) in enumerate(folds):
         t = time.time()
@@ -176,10 +183,13 @@ def cross_validate(
 
 def n_trees(est: Any) -> int:
     """Trees kept after early stopping (0 for non-tree models)."""
+
     if isinstance(est, XGBClassifier):
         return int(est.best_iteration) + 1
+    
     if isinstance(est, lgb.LGBMClassifier):
         return int(est.best_iteration_ or est.n_estimators)
+    
     return 0
 
 
@@ -192,6 +202,7 @@ def contributions(model: Pipeline, X: pd.DataFrame) -> tuple[np.ndarray, list[st
     est = model.named_steps["clf"].estimator_
     Xt = prep.transform(X)
     names = list(prep.get_feature_names_out())
+
     if isinstance(est, XGBClassifier):
         import xgboost as xgb
 
@@ -199,8 +210,11 @@ def contributions(model: Pipeline, X: pd.DataFrame) -> tuple[np.ndarray, list[st
         contrib = booster.predict(
             xgb.DMatrix(Xt), pred_contribs=True, iteration_range=(0, est.best_iteration + 1)
         )
+
     elif isinstance(est, lgb.LGBMClassifier):
         contrib = est.predict(Xt, pred_contrib=True, num_iteration=est.best_iteration_ or None)
+    
     else:
         raise TypeError("contributions() needs a tree model")
+    
     return np.asarray(contrib)[:, :-1], names

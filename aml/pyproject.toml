@@ -7,6 +7,28 @@ name = "aml"
 version = "0.1.0"
 description = "Explainable money-laundering detection on IBM AMLworld HI-Small (DSCI 6601 course project)"
 requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=0.40",
+    "google-genai>=3.3",
+    "ipykernel>=7.4.0",
+    "lightgbm==4.5.0",
+    "matplotlib==3.9.2",
+    "mypy==1.11.2",
+    "nbconvert>=7.17.2",
+    "nbformat>=5.11.1",
+    "networkx==3.3",
+    "numba==0.60.0",
+    "numpy==1.26.4",
+    "pandas==2.2.2",
+    "polars==1.9.0",
+    "pyarrow==16.1.0",
+    "pytest==8.3.3",
+    "python-docx==1.1.2",
+    "python-dotenv>=1.0",
+    "scikit-learn==1.5.1",
+    "scipy==1.13.1",
+    "xgboost==2.1.1",
+]
 
 [tool.setuptools]
 packages = ["src", "ai_agent"]  # the pipeline code and the report-drafting assistant

@@ -1,4 +1,4 @@
-"""Scores that match the cost of errors on a 0.1%-positive problem."""
+# """Scores that match the cost of errors on a 0.1%-positive problem."""
 
 from __future__ import annotations
 
@@ -53,8 +53,12 @@ def summary(y: np.ndarray, score: np.ndarray, threshold: float) -> dict[str, flo
 
 
 def precision_at_k_by_day(df: pl.DataFrame, k: int = 100) -> pl.DataFrame:
-    """Share of each day's top-k scored rows whose label is 1. Needs ``day``, ``score``, ``label``."""
+    """Share of each day's top-k scored rows whose label is 1. 
+    Needs ``day``, ``score``, ``label``."""
+
     top = df.sort("score", descending=True).group_by("day", maintain_order=True).head(k)
     hits = top.group_by("day").agg(pl.col("label").mean().alias("precision"), pl.len().alias("alerts"))
     pos = df.group_by("day").agg(pl.col("label").sum().alias("positives_in_day"))
+
+    
     return hits.join(pos, on="day").sort("day")

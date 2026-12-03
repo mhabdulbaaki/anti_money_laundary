@@ -25,6 +25,7 @@ END LAUNDERING ATTEMPT - CYCLE
 def test_read_transactions_sorts_by_time_drops_exact_duplicates_and_keeps_bank_codes():
     tx = read_transactions(io.StringIO(TRANS_CSV))
     assert tx.height == 4
+    
     assert tx["ts"].is_sorted()
     assert tx["from_bank"][0] == "01467"  # leading zero kept
     assert tx["is_laundering"].to_list() == [1, 1, 0, 0]
