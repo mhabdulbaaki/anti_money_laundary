@@ -1,10 +1,9 @@
 # Finding Money Laundering in Bank Transfers
 
-DSCI 6601 (Practical Machine Learning, Fall 2026) course project: explainable risk scores and
-AI-drafted reports on IBM's synthetic AMLworld data (HI-Small).
+DSCI 6601 course project: explainable risk scores and AI-drafted reports on IBM's synthetic AMLworld data. Our focus on building the model to flag transactions, while using a third party Large Language Model (LLM) to draft report.
 
 The project answers one daily question: **which transactions and accounts should an analyst review
-first, and why?** It
+first, and why?** The project focus on the following:
 
 1. **flags** risky transfers with a trained model,
 2. **ranks** accounts into a daily review list of the top 100, and
@@ -90,16 +89,11 @@ command.
 Put a key in `ai_agent/.env` and `make evaluate` picks the drafter automatically:
 
 - **Gemini** (`gemini-3.8-flash`, free) when `GEMINI_API_KEY` is set. Get a key at
-  [Google AI Studio](https://aistudio.google.com/apikey). Free-tier prompts may be used by Google to
-  improve its products; the data here is synthetic. Rate-limit errors are retried with backoff.
+  [Google AI Studio](https://aistudio.google.com/apikey). NB: Free-tier prompts may be used by Google to
+  improve its products but the data here is synthetic.
 - **Claude** (`claude-opus-5-5`) when `ANTHROPIC_API_KEY` is set, with server-side refusal fallbacks.
 - The fixed **template** when neither is set, so the pipeline always runs end to end.
 
-Every draft, whoever wrote it, goes through the same checks. To force one drafter or model:
-
-```bash
-.venv/bin/python -m ai_agent.draft_reports --drafter gemini --model gemini-4-hydrogen
-```
 
 ## Results (test days, used once)
 
@@ -109,15 +103,4 @@ Every draft, whoever wrote it, goes through the same checks. To force one drafte
 | XGBoost, normal days (Sep 8 16:12 – Sep 10) | 0.499 | 0.85 | 0.35 |
 | XGBoost, including the tail days (Sep 11 – 18) | 0.646 | 0.91 | 0.50 |
 
-- Daily account review list: 95% of each test day's top 100 accounts are truly involved (rules: 10%).
-- Without payment format and currency (simulator shortcuts), validation F1 drops from 0.60 to 0.50.
-- Explanations: the top-3 TreeSHAP reasons match the true scheme's warning-sign family for 55% of caught
-  laundering, vs 43% for shuffled schemes (p < 0.001) but 77% for three random features.
-- AI drafts (Gemini 3.8 Flash, top 10 accounts on each of the 3 normal test days): 30 of 30 well-formed and
-  28 of 30 (93%) quote only evidence numbers, just short of the 95% target. The two misses are numbers the
-  model worked out itself (a "46 minutes" gap between transfers, and "0 rules" for an empty rule list).
-
-Logistic regression trains on every laundering row plus 10% of normal rows (saga for L1), because the full
-L1 fit did not finish in an hour; LightGBM uses `min_child_weight=1` to stay stable on 1:1000 data.
-
-Random seed 42 everywhere. Python 3.12; package versions in `requirements.txt`.
+Package versions in `requirements.txt`.

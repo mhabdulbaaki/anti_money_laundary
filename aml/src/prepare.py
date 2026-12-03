@@ -1,10 +1,10 @@
-"""Prepare the data (first half of `make train`): read the raw files, check data quality,
-convert amounts to US dollars, build the features and the 60/20/20 time split.
+# """Prepare the data (first half of `make train`): read the raw files, check data quality,
+# convert amounts to US dollars, build the features and the 60/20/20 time split.
 
-Run: python -m src.prepare
-Writes data/processed/transactions.parquet (one row per transfer: features, label, split)
-and outputs/data_quality.json.
-"""
+# Run: python -m src.prepare
+# Writes data/processed/transactions.parquet (one row per transfer: features, label, split)
+# and outputs/data_quality.json.
+# """
 
 from __future__ import annotations
 
@@ -38,6 +38,7 @@ def main() -> None:
     tx, keys = index_accounts(tx)
     patterns = parse_patterns(config.PATTERNS_TXT)
     tx = attach_typology(tx, patterns)
+
     tx = tx.with_columns(
         pl.Series("split", chronological_split(tx["ts"])),
         pl.col("ts").dt.date().alias("day"),
@@ -52,12 +53,15 @@ def main() -> None:
         "ts", "day", "tail_day", "split", "src", "dst", "src_key", "dst_key", "from_bank", "to_bank",
         "amount_usd", "amt_paid", "amt_recv", "is_laundering", "typology", "attempt_id",
     ]
+
     out = pl.concat([tx.select(keep), feats], how="horizontal")
     out.write_parquet(config.PREPARED, compression="zstd")
     pl.DataFrame({"key": keys}).write_parquet(config.ACCOUNT_KEYS)
 
     accounts = read_accounts(config.ACCOUNTS_CSV)
     matched = patterns.join(tx.select(KEY_COLUMNS).unique(), on=KEY_COLUMNS, how="semi").height
+    
+    
     quality = {
         "rows_raw": n_raw,
         "exact_duplicates_dropped": n_raw - tx.height,
@@ -93,7 +97,9 @@ def main() -> None:
         "tail_rows": int(out["tail_day"].sum()),
         "tail_laundering": int(out.filter(pl.col("tail_day"))["is_laundering"].sum()),
     }
+    
     (config.OUTPUTS / "data_quality.json").write_text(json.dumps(quality, indent=2, default=str))
+    
     print(json.dumps({k: v for k, v in quality.items() if k not in ("usd_rates",)}, indent=2, default=str))
     print(f"total {time.time()-t0:.0f}s")
 

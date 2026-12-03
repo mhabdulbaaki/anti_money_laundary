@@ -1,7 +1,7 @@
 """Time-ordered splits.
 
-Cuts are placed at timestamps (not row positions), so all transfers from the
-same minute land in the same part and no later information sits in an earlier part.
+NB: Cuts are placed at timestamps (not row positions), so all transfers from the
+same minute are in the same part and no later information sits in an earlier part.
 """
 
 from __future__ import annotations
@@ -38,12 +38,23 @@ def expanding_time_folds(
 ) -> list[tuple[np.ndarray, np.ndarray]]:
     """Expanding-window folds: cut time into n_splits + 1 blocks of about equal size;
     fold k trains on blocks 1..k and validates on block k + 1. Indices are positions in ``ts``."""
+    # t = _as_int(ts)
+    # cuts = _cut_points(t, [1 / (n_splits + 1)] * (n_splits + 1))
+    # edges = [np.iinfo(np.int64).min, *cuts, np.iinfo(np.int64).max]
+    
+    # order = np.argsort(t, kind="stable")
+    # t_sorted = t[order]
+    # folds = []
+
     t = _as_int(ts)
     cuts = _cut_points(t, [1 / (n_splits + 1)] * (n_splits + 1))
     edges = [np.iinfo(np.int64).min, *cuts, np.iinfo(np.int64).max]
+
     order = np.argsort(t, kind="stable")
     t_sorted = t[order]
     folds = []
+
+
     for k in range(1, n_splits + 1):
         train = order[t_sorted < edges[k]]
         val = order[(t_sorted >= edges[k]) & (t_sorted < edges[k + 1])]

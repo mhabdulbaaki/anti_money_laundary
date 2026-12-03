@@ -87,33 +87,65 @@ def short_params(p: dict[str, Any]) -> str:
     return ", ".join(f"{keys.get(k, k)}={v}".lstrip("=") for k, v in p.items())
 
 
+# def fig_cv(s: pd.DataFrame, chosen: str) -> plt.Figure:
+#     s = s.copy()
+#     s["label"] = s.apply(lambda r: f"{FAMILY_LABEL[r.model]} {short_params(json.loads(r.params))}", axis=1)
+#     s = s.sort_values("f1_mean")
+#     fig, ax = plt.subplots(figsize=(7.2, 0.17 * len(s) + 1.2))
+#     y = np.arange(len(s))
+#     colours = {"xgboost": BLUE, "lightgbm": ORANGE, "logreg": MUTED}
+#     for yi, (_, r) in zip(y, s.iterrows()):
+#         ax.plot([r.f1_mean - r.f1_std, r.f1_mean + r.f1_std], [yi, yi], color=GRID, lw=2.5, solid_capstyle="round")
+#         ax.plot(r.f1_mean, yi, "o", color=colours[r.model], markersize=4.5, mec="white", mew=1)
+#     ax.set_yticks(y, s["label"], fontsize=6.5)
+#     best_y = int(np.where(s["label"].to_numpy() == chosen)[0][0])
+#     ax.annotate("selected", (s.f1_mean.iloc[best_y], best_y), xytext=(14, -3), textcoords="offset points", fontsize=7.5, color=TEXT2)
+#     ax.grid(axis="y", visible=False)
+#     ax.set_xlabel("Cross-validated F1 on the laundering class (mean ± SD over 3 time-ordered folds)")
+#     handles = [plt.Line2D([], [], marker="o", ls="", color=c, label=FAMILY_LABEL[m]) for m, c in colours.items()]
+#     ax.legend(handles=handles, loc="lower right")
+#     ax.set_title("Every candidate on the same three folds")
+#     return fig
+
+
 def fig_cv(s: pd.DataFrame, chosen: str) -> plt.Figure:
     s = s.copy()
     s["label"] = s.apply(lambda r: f"{FAMILY_LABEL[r.model]} {short_params(json.loads(r.params))}", axis=1)
     s = s.sort_values("f1_mean")
+    
     fig, ax = plt.subplots(figsize=(7.2, 0.17 * len(s) + 1.2))
     y = np.arange(len(s))
     colours = {"xgboost": BLUE, "lightgbm": ORANGE, "logreg": MUTED}
+
+
     for yi, (_, r) in zip(y, s.iterrows()):
         ax.plot([r.f1_mean - r.f1_std, r.f1_mean + r.f1_std], [yi, yi], color=GRID, lw=2.5, solid_capstyle="round")
         ax.plot(r.f1_mean, yi, "o", color=colours[r.model], markersize=4.5, mec="white", mew=1)
+    
     ax.set_yticks(y, s["label"], fontsize=6.5)
     best_y = int(np.where(s["label"].to_numpy() == chosen)[0][0])
     ax.annotate("selected", (s.f1_mean.iloc[best_y], best_y), xytext=(14, -3), textcoords="offset points", fontsize=7.5, color=TEXT2)
+    
+    # ax.grid(axis="y", visible=False)
+    # ax.set_xlabel("Cross-validated F1 on the laundering class (mean ± SD over 3 time-ordered folds)")
+    
     ax.grid(axis="y", visible=False)
     ax.set_xlabel("Cross-validated F1 on the laundering class (mean ± SD over 3 time-ordered folds)")
     handles = [plt.Line2D([], [], marker="o", ls="", color=c, label=FAMILY_LABEL[m]) for m, c in colours.items()]
     ax.legend(handles=handles, loc="lower right")
     ax.set_title("Every candidate on the same three folds")
+    
     return fig
 
 
 def summarise() -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Write outputs/cv_summary.csv and the comparison chart; return (all settings, best per family)."""
+    """Write outputs/cv_summary.csv and the comparison chart"""
     s = cv_summary()
     s.to_csv(config.OUTPUTS / "cv_summary.csv", index=False)
+    
     best = s.groupby("model").head(1).set_index("model")
     winner = str(best.f1_mean.idxmax())
+    
     chosen = f"{FAMILY_LABEL[winner]} {short_params(json.loads(best.loc[winner, 'params']))}"
     save(fig_cv(s, chosen), config.FIGURES / "model_cv_comparison.png")
     return s, best

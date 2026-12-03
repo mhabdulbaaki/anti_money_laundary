@@ -7,14 +7,14 @@ from pathlib import Path
 
 import matplotlib
 
-if "ipykernel" not in sys.modules:  # scripts render off-screen; notebooks keep their inline backend
+if "ipykernel" not in sys.modules:
     matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-from cycler import cycler  # noqa: E402
-from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
-from matplotlib.figure import Figure  # noqa: E402
+import matplotlib.pyplot as plt  
+from cycler import cycler 
+from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.figure import Figure 
 
-# Reference categorical palette, fixed order (validated for colour-vision deficiency).
+# Reference categorical palette, fixed order .
 BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN, VIOLET, RED = (
     "#2a78d6",
     "#eb6834",
@@ -26,7 +26,7 @@ BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN, VIOLET, RED = (
     "#e34948",
 )
 SERIES = [BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN, VIOLET, RED]
-NORMAL, LAUNDERING = BLUE, ORANGE  # the two classes keep these colours in every chart
+NORMAL, LAUNDERING = BLUE, ORANGE 
 TEXT, TEXT2, MUTED, GRID, SURFACE = "#0b0b0b", "#52514e", "#8a8985", "#e6e5e0", "#ffffff"
 NEUTRAL = "#f0efec"
 DIVERGING = LinearSegmentedColormap.from_list("blue_gray_red", [BLUE, NEUTRAL, RED])

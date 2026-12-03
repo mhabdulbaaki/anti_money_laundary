@@ -1,13 +1,12 @@
-"""Test the trained model (`make evaluate`, before the AI drafts).
+# """Test the trained model (`make evaluate`, before the AI drafts).
 
-Run: python -m src.evaluate
-1. score every test-day transfer with the saved model and its validation-tuned threshold, and
-   compare with the warning-sign rules and with doing nothing -> outputs/test_metrics.json;
-2. explain each alert: top-3 TreeSHAP reasons vs the true scheme -> outputs/explanations.json;
-3. daily account review list: precision of each day's top 100 accounts -> outputs/accounts.json.
-Nothing here changes the model or its threshold. Also writes the scored test days, alert reasons
-and account scores to data/processed/ for the AI drafts, and charts to outputs/figures/.
-"""
+# Run: python -m src.evaluate
+# 1. score every test-day transfer with the saved model and its validation-tuned threshold, and
+#    compare with the warning-sign rules and with doing nothing -> outputs/test_metrics.json;
+# 2. explain each alert: top-3 TreeSHAP reasons vs the true scheme -> outputs/explanations.json;
+# 3. daily account review list: precision of each day's top 100 accounts -> outputs/accounts.json.
+
+# """
 
 from __future__ import annotations
 

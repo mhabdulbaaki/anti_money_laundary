@@ -4,7 +4,7 @@ aml/data/raw/*
 aml/data/processed/
 
 # The trained model is rebuilt by `make train`
-aml/model/*
+# aml/model/*
 !aml/model/README.md
 
 # API keys
@@ -21,3 +21,6 @@ __pycache__/
 .mypy_cache/
 .ipynb_checkpoints/
 .DS_Store
+
+aml/tests/*
+aml/tests/

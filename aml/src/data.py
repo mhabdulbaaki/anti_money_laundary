@@ -28,9 +28,8 @@ Source = str | Path | IO[str] | IO[bytes]
 
 
 def _parse(source: Source, has_header: bool) -> pl.DataFrame:
-    # Read everything as text first: bank codes and some account numbers are all digits
-    # with leading zeros, which numeric inference would destroy.
     raw = pl.read_csv(source, has_header=has_header, infer_schema=False, new_columns=COLUMNS)
+    
     return raw.with_columns(
         pl.col("ts").str.strptime(pl.Datetime("us"), "%Y/%m/%d %H:%M"),
         pl.col("amt_recv", "amt_paid").cast(pl.Float64),
@@ -40,7 +39,9 @@ def _parse(source: Source, has_header: bool) -> pl.DataFrame:
 
 def read_transactions(source: Source) -> pl.DataFrame:
     """Parse the transactions file, drop exact duplicate rows, sort by time (stable) and add account keys."""
+    
     tx = _parse(source, has_header=True).unique(maintain_order=True).sort("ts", maintain_order=True)
+    
     return tx.with_columns(
         (pl.col("from_bank") + "_" + pl.col("from_acct")).alias("src_key"),
         (pl.col("to_bank") + "_" + pl.col("to_acct")).alias("dst_key"),
@@ -49,10 +50,12 @@ def read_transactions(source: Source) -> pl.DataFrame:
 
 def index_accounts(tx: pl.DataFrame) -> tuple[pl.DataFrame, pl.Series]:
     """Add integer ``src`` / ``dst`` ids. Returns the frame and the id -> account key lookup."""
+    
     keys = pl.concat([tx["src_key"], tx["dst_key"]]).unique().sort()
     lookup = pl.DataFrame({"key": keys, "id": pl.int_range(0, keys.len(), eager=True, dtype=pl.Int32)})
     out = tx.join(lookup.rename({"key": "src_key", "id": "src"}), on="src_key", how="left")
     out = out.join(lookup.rename({"key": "dst_key", "id": "dst"}), on="dst_key", how="left")
+    
     return out, keys
 
 
@@ -93,8 +96,10 @@ def parse_patterns(source: Source) -> pl.DataFrame:
 
 def attach_typology(tx: pl.DataFrame, patterns: pl.DataFrame) -> pl.DataFrame:
     """Add ``typology`` and ``attempt_id`` (null for transfers that are not part of a listed scheme)."""
+   
     p = patterns.select(*KEY_COLUMNS, "typology", "attempt_id").unique(subset=KEY_COLUMNS, keep="first")
     out = tx.join(p, on=KEY_COLUMNS, how="left")
+   
     if out.height != tx.height:  # pragma: no cover - guarded by the unique() above
         raise RuntimeError("pattern join duplicated rows")
     return out

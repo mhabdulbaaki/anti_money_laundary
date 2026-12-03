@@ -39,14 +39,25 @@ def main() -> None:
     apply_style()
     config.ensure_dirs()
     t0 = time.time()
+
     df = pl.read_parquet(config.PREPARED)
     features = feature_columns()
+
+
     train = df.filter(pl.col("split") == "train")
     val = df.filter(pl.col("split") == "val")
+    
+    # X_tr= train.select(features).to_pandas()
+    # y_tr = train["is_laundering"].to_numpy()
+
     X_tr, y_tr = train.select(features).to_pandas(), train["is_laundering"].to_numpy()
+
+    # X_va = val.select(features).to_pandas()
+    # y_va = val["is_laundering"].to_numpy()
+
     X_va, y_va = val.select(features).to_pandas(), val["is_laundering"].to_numpy()
 
-    # ---- 1. model selection from cross-validation (training days only)
+    # model selection from cross-validation (training days only)
     _, best = summarise()
     winner = str(best.f1_mean.idxmax())
     families: dict[str, Any] = {
@@ -60,9 +71,13 @@ def main() -> None:
         for fam, row in best.iterrows()
     }
     params = families[winner]["params"]
+
     print(f"selected {winner} {params} (CV F1 {families[winner]['cv_f1_mean']:.3f})")
 
-    # ---- 2. refit on all training days; alert threshold tuned on the validation days
+
+
+
+    # refit on all training days
     t = time.time()
     model = make_model(winner, params, features, seed=config.SEED).fit(X_tr, y_tr)
     s_val = model.predict_proba(X_va)[:, 1]
@@ -70,17 +85,24 @@ def main() -> None:
     families[winner].update(
         trees=n_trees(model.named_steps["clf"].estimator_), val=summary(y_va, s_val, thr), fit_seconds=time.time() - t
     )
+
     print("validation", families[winner]["val"])
 
-    # ---- 3. warning-sign rules, tuned on the validation days
+    # warning-sign rules
     rules = tune_rules(val)
 
-    # ---- 4. shortcut test: same setting without the simulator shortcuts (validation days only)
+    # quick test
     no_short = feature_columns(drop_shortcuts=True)
     abl = make_model(winner, params, no_short, seed=config.SEED).fit(train.select(no_short).to_pandas(), y_tr)
+    
     s_abl = abl.predict_proba(val.select(no_short).to_pandas())[:, 1]
     abl_thr, _ = best_f1_threshold(y_va, s_abl)
-    ablation = {"dropped": [c for c in features if c not in no_short], "val": summary(y_va, s_abl, abl_thr)}
+
+
+    ablation = {
+        "dropped": [c for c in features if c not in no_short], 
+        "val": summary(y_va, s_abl, abl_thr)
+        }
 
     joblib.dump(
         {"model": model, "threshold": thr, "features": features, "family": winner, "params": params, "rules": rules},
